@@ -174,6 +174,7 @@ class ContactMotionLibrary:
         arrays = {
             key: [] for key in (*keys, "foot_quat", "target", "contact", "step_foot", "step_touchdown", "step_index")
         }
+        arrays["reference_foot_contact"] = []
         lengths = []
         for path in motion_files:
             if not os.path.isfile(path):
@@ -216,6 +217,7 @@ class ContactMotionLibrary:
                 touch = np.concatenate((foot_touch, hand_touch), axis=1) & (speed < contact_speed)
                 contact = np.stack([clean_contacts(touch[:, i], min_contact_frames) for i in range(4)], axis=1)
                 # feet: one footstep at a time from the starting pose; hands: their own contacts
+                arrays["reference_foot_contact"].append(contact[:, :2])
                 steps = footstep_sequence(contact[:, :2], body_pos[:, :2], step_min_distance)
                 feet_plan = footstep_targets(steps, body_pos[0, :2], frames)
                 hand_targets = [contact_targets(contact[:, i], body_pos[:, i]) for i in (2, 3)]
@@ -250,6 +252,8 @@ class ContactMotionLibrary:
         """Position [m] of each contact body's target, in the clip frame. Shape is (frames, 4, 3)."""
         self.in_contact = pack("contact", torch.bool)
         """Whether each contact body should be planted: a holding foot, or a hand in contact. Shape (frames, 4)."""
+        self.reference_foot_contact = pack("reference_foot_contact", torch.bool)
+        """Per-frame left/right contact measured from reference geometry and speed, shape (frames, 2)."""
         self.step_foot = pack("step_foot", torch.long)
         """The foot (0 left, 1 right) making the current footstep, -1 after the last one. Shape is (frames,)."""
         self.step_touchdown = pack("step_touchdown", torch.long)
