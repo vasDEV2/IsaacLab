@@ -106,9 +106,26 @@ Runs log to `g1_29dof_rigid_contact_targets_ppo`. In `-Play`, the viewer looks a
 **Live Plots** section of its sidebar plots env 0's weighted reward terms (and the episode reward) every step. For the walking-only task, pass
 `--task IsaacContrib-Velocity-G1-29dof-Rigid-ContactTargets-Walk`.
 
+### 2 s windows of every skill
+
+`...-ContactTargets-Windows` keeps the rewards and observations and changes only what an episode plays. Each
+episode is a 2 s window of one clip, starting at a random frame with at least 2 s of the clip left, so the policy
+practices short pieces of every skill instead of whole clips from their first pose. The clips are drawn in four
+equal shares by skill:
+
+| Skill | Clips |
+| --- | --- |
+| Pyramid stairs | `motion_yaw_000`, `_090`, `_180` |
+| LAFAN1 walking | the ten training `lafan_walk_*` clips |
+| Ramp | `data/motion_library/kimodo_ramp_seed45`, `46`, `47` (0.1 m ramp) |
+| Platform | `data/motion_library/kimodo_platform_seed44`, `45` (0.15 m platform) |
+
+The clip still waits up to 1 s per touchdown for the robot's foot, which counts toward the 2 s. Runs log to
+`g1_29dof_rigid_contact_targets_windows_ppo`.
+
 ## Play
 
-Two Play variants each, with the same Play settings (the clip waits indefinitely, no pushes or observation noise):
+Two Play variants per task, each playing whole clips from their first frame with the same Play settings (the clip waits indefinitely, no pushes or observation noise):
 
 | Task | Clips |
 | --- | --- |
@@ -116,6 +133,8 @@ Two Play variants each, with the same Play settings (the clip waits indefinitely
 | `...-ContactTargets-Play-Train` | Training clips, in distribution: `motion_yaw_000` and `lafan_walk_00` |
 | `...-ContactTargets-Walk-Play` | Held out: `lafan_walk_08` |
 | `...-ContactTargets-Walk-Play-Train` | A training clip: `lafan_walk_00` |
+| `...-ContactTargets-Windows-Play` | Held out: `motion_yaw_270` and `lafan_walk_08` |
+| `...-ContactTargets-Windows-Play-Train` | One training clip per skill: `motion_yaw_000`, `lafan_walk_00`, `kimodo_ramp_seed45`, `kimodo_platform_seed44` |
 
 ```bash
 uv run isaaclab play --rl_library rsl_rl \

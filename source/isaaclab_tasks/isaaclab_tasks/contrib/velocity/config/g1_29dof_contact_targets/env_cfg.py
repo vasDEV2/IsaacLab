@@ -68,6 +68,22 @@ MOTION_WEIGHTS = [1.0 / len(TRAIN_STAIR_FILES)] * len(TRAIN_STAIR_FILES) + [1.0 
 )
 """Relative chance of each training clip: stairs and walking in equal shares."""
 
+KIMODO_MOTION_DIR = Path(__file__).resolve().parent / "data" / "motion_library"
+RAMP_MOTION_FILES = [str(KIMODO_MOTION_DIR / f"kimodo_ramp_seed{seed}.npz") for seed in (45, 46, 47)]
+"""Kimodo clips walking 1.3 m up a 0.1 m ramp (6 s each)."""
+PLATFORM_MOTION_FILES = [str(KIMODO_MOTION_DIR / f"kimodo_platform_seed{seed}.npz") for seed in (44, 45)]
+"""Kimodo clips stepping 0.6 m onto a 0.15 m platform (4 s each)."""
+
+WINDOW_SKILLS = [TRAIN_STAIR_FILES, TRAIN_WALK_FILES, RAMP_MOTION_FILES, PLATFORM_MOTION_FILES]
+"""Training clips of ``-Windows``, by skill: pyramid stairs, LAFAN1 walking, ramp, and platform."""
+
+WINDOW_MOTION_FILES = [path for skill in WINDOW_SKILLS for path in skill]
+WINDOW_MOTION_WEIGHTS = [1.0 / len(skill) for skill in WINDOW_SKILLS for _ in skill]
+"""Relative chance of each ``-Windows`` clip: the four skills in equal shares."""
+
+WINDOW_LENGTH_S = 2.0
+"""Length [s] of each ``-Windows`` episode, a window of one clip."""
+
 
 @configclass
 class G1ContactTargetCommandsCfg:
@@ -281,6 +297,7 @@ def _configure_play(cfg: G1ContactTargetEnvCfg, motion_files: list[str]):
     cfg.scene.num_envs = 18
     cfg.commands.motion.motion_files = motion_files
     cfg.commands.motion.motion_weights = None
+    cfg.commands.motion.random_start = False
     cfg.scene.terrain.terrain_generator = mdp.motion_terrain_generator(motion_files)
     # the clip waits as long as it takes for the robot's feet to reach their contacts
     cfg.commands.motion.max_wait_s = None
@@ -319,6 +336,43 @@ class G1ContactTargetWalkEnvCfg_PLAY(G1ContactTargetWalkEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         _configure_play(self, TEST_WALK_FILES)
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg(G1ContactTargetEnvCfg):
+    """The same rewards and observations, trained on 2 s windows of every skill's clips.
+
+    Each episode starts at a random frame of a clip from :data:`WINDOW_SKILLS` (stairs, walking, ramp, platform,
+    in equal shares), with at least :data:`WINDOW_LENGTH_S` of the clip left, and lasts :data:`WINDOW_LENGTH_S`, so
+    the policy sees short pieces of every skill instead of whole clips from their first pose.
+    """
+
+    def __post_init__(self):
+        self.commands.motion.motion_files = WINDOW_MOTION_FILES
+        self.commands.motion.motion_weights = WINDOW_MOTION_WEIGHTS
+        self.commands.motion.random_start = True
+        self.commands.motion.first_frame_probability = 0.0
+        self.commands.motion.start_margin_s = WINDOW_LENGTH_S
+        super().__post_init__()
+        self.episode_length_s = WINDOW_LENGTH_S
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg_PLAY(G1ContactTargetWindowsEnvCfg):
+    """The held-out clips (:data:`TEST_MOTION_FILES`) played whole from their first frame, as in ``-Play``."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, TEST_MOTION_FILES)
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg_PLAY_TRAIN(G1ContactTargetWindowsEnvCfg):
+    """One training clip of each skill played whole from its first frame."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, [skill[0] for skill in WINDOW_SKILLS])
 
 
 @configclass
