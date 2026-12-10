@@ -82,7 +82,15 @@ WINDOW_MOTION_WEIGHTS = [1.0 / len(skill) for skill in WINDOW_SKILLS for _ in sk
 """Relative chance of each ``-Windows`` clip: the four skills in equal shares."""
 
 WINDOW_LENGTH_S = 2.0
-"""Length [s] of each ``-Windows`` episode, a window of one clip."""
+"""Length [s] of each ``-Windows`` episode, a window of one clip (except stair clips, see below)."""
+
+STAIR_WINDOW_LENGTH_S = 5.0
+"""Length [s] of a ``-Windows`` episode on a stair clip (7.5 s long), long enough to climb several steps."""
+
+WINDOW_LENGTHS_S = [
+    STAIR_WINDOW_LENGTH_S if skill is TRAIN_STAIR_FILES else WINDOW_LENGTH_S for skill in WINDOW_SKILLS for _ in skill
+]
+"""Episode length [s] of each ``-Windows`` clip, in :data:`WINDOW_MOTION_FILES` order."""
 
 
 @configclass
@@ -247,6 +255,8 @@ class G1ContactTargetTerminationsCfg(G1TerminationsCfg):
 
     motion_end = DoneTerm(func=mdp.motion_end, params={"command_name": "motion"}, time_out=True)
     root_far_from_clip = DoneTerm(func=mdp.root_far_from_clip, params={"command_name": "motion", "threshold": 1.0})
+    # only in -Windows training: the end of the clip's window
+    window_end: DoneTerm | None = None
 
 
 @configclass
@@ -298,6 +308,7 @@ def _configure_play(cfg: G1ContactTargetEnvCfg, motion_files: list[str]):
     cfg.commands.motion.motion_files = motion_files
     cfg.commands.motion.motion_weights = None
     cfg.commands.motion.random_start = False
+    cfg.commands.motion.window_lengths_s = None
     cfg.scene.terrain.terrain_generator = mdp.motion_terrain_generator(motion_files)
     # the clip waits as long as it takes for the robot's feet to reach their contacts
     cfg.commands.motion.max_wait_s = None
@@ -340,11 +351,12 @@ class G1ContactTargetWalkEnvCfg_PLAY(G1ContactTargetWalkEnvCfg):
 
 @configclass
 class G1ContactTargetWindowsEnvCfg(G1ContactTargetEnvCfg):
-    """The same rewards and observations, trained on 2 s windows of every skill's clips.
+    """The same rewards and observations, trained on windows of every skill's clips.
 
     Each episode starts at a random frame of a clip from :data:`WINDOW_SKILLS` (stairs, walking, ramp, platform,
-    in equal shares), with at least :data:`WINDOW_LENGTH_S` of the clip left, and lasts :data:`WINDOW_LENGTH_S`, so
-    the policy sees short pieces of every skill instead of whole clips from their first pose.
+    in equal shares), with at least the clip's window left, and lasts that window (:data:`WINDOW_LENGTHS_S`):
+    :data:`STAIR_WINDOW_LENGTH_S` on stair clips, so the policy climbs several steps per episode, and
+    :data:`WINDOW_LENGTH_S` on the others.
     """
 
     def __post_init__(self):
@@ -352,9 +364,11 @@ class G1ContactTargetWindowsEnvCfg(G1ContactTargetEnvCfg):
         self.commands.motion.motion_weights = WINDOW_MOTION_WEIGHTS
         self.commands.motion.random_start = True
         self.commands.motion.first_frame_probability = 0.0
-        self.commands.motion.start_margin_s = WINDOW_LENGTH_S
+        self.commands.motion.window_lengths_s = WINDOW_LENGTHS_S
+        self.terminations.window_end = DoneTerm(func=mdp.window_end, params={"command_name": "motion"}, time_out=True)
         super().__post_init__()
-        self.episode_length_s = WINDOW_LENGTH_S
+        # the longest window; window_end ends each episode at its own clip's window
+        self.episode_length_s = max(WINDOW_LENGTHS_S)
 
 
 @configclass
@@ -373,6 +387,51 @@ class G1ContactTargetWindowsEnvCfg_PLAY_TRAIN(G1ContactTargetWindowsEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         _configure_play(self, [skill[0] for skill in WINDOW_SKILLS])
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg_PLAY_ALL(G1ContactTargetWindowsEnvCfg):
+    """Every training clip of every skill (:data:`WINDOW_MOTION_FILES`) played whole, all skills together."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, WINDOW_MOTION_FILES)
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg_PLAY_STAIRS(G1ContactTargetWindowsEnvCfg):
+    """The pyramid stair training clips (:data:`TRAIN_STAIR_FILES`) played whole, to check the stairs skill alone."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, TRAIN_STAIR_FILES)
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg_PLAY_WALK(G1ContactTargetWindowsEnvCfg):
+    """The LAFAN1 walking training clips (:data:`TRAIN_WALK_FILES`) played whole, to check the walking skill alone."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, TRAIN_WALK_FILES)
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg_PLAY_RAMP(G1ContactTargetWindowsEnvCfg):
+    """The ramp clips (:data:`RAMP_MOTION_FILES`) played whole, to check the ramp skill alone."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, RAMP_MOTION_FILES)
+
+
+@configclass
+class G1ContactTargetWindowsEnvCfg_PLAY_PLATFORM(G1ContactTargetWindowsEnvCfg):
+    """The platform clips (:data:`PLATFORM_MOTION_FILES`) played whole, to check the platform skill alone."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, PLATFORM_MOTION_FILES)
 
 
 @configclass
