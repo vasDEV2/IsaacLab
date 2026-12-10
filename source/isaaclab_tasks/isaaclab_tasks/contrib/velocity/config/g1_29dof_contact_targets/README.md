@@ -104,7 +104,8 @@ uv run --with wandb isaaclab train --rl_library rsl_rl \
 
 Runs log to `g1_29dof_rigid_contact_targets_ppo`. In `-Play`, the viewer looks at env 0's clip terrain, and the
 **Live Plots** section of its sidebar plots env 0's weighted reward terms (and the episode reward) every step. For the walking-only task, pass
-`--task IsaacContrib-Velocity-G1-29dof-Rigid-ContactTargets-Walk`.
+`--task IsaacContrib-Velocity-G1-29dof-Rigid-ContactTargets-Walk`. For the stair clips only, each played whole from its first frame, pass
+`--task IsaacContrib-Velocity-G1-29dof-Rigid-ContactTargets-Stairs` (logs to `g1_29dof_rigid_contact_targets_stairs_ppo`).
 
 ### Windows of every skill
 
@@ -134,6 +135,8 @@ Two Play variants per task, each playing whole clips from their first frame with
 | `...-ContactTargets-Play-Train` | Training clips, in distribution: `motion_yaw_000` and `lafan_walk_00` |
 | `...-ContactTargets-Walk-Play` | Held out: `lafan_walk_08` |
 | `...-ContactTargets-Walk-Play-Train` | A training clip: `lafan_walk_00` |
+| `...-ContactTargets-Stairs-Play` | Held out: `motion_yaw_270` |
+| `...-ContactTargets-Stairs-Play-Train` | A training clip: `motion_yaw_000` |
 | `...-ContactTargets-Windows-Play` | Held out: `motion_yaw_270` and `lafan_walk_08` |
 | `...-ContactTargets-Windows-Play-Train` | One training clip per skill: `motion_yaw_000`, `lafan_walk_00`, `kimodo_ramp_seed45`, `kimodo_platform_seed44` |
 | `...-ContactTargets-Windows-Play-All` | Every training clip of all four skills together |

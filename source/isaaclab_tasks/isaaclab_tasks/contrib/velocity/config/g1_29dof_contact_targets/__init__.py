@@ -7,8 +7,8 @@
 
 import gymnasium as gym
 
-# stair and walking clips, the walking clips only, and windows of every skill's clips (5 s on stairs, 2 s otherwise)
-for task, cfg_name, runner in (("", "", ""), ("-Walk", "Walk", "Walk"), ("-Windows", "Windows", "Windows")):
+# stair and walking clips, the walking clips only, the stair clips only (whole), and windows of every skill's clips (5 s on stairs, 2 s otherwise)
+for task, cfg_name, runner in (("", "", ""), ("-Walk", "Walk", "Walk"), ("-Stairs", "Stairs", "Stairs"), ("-Windows", "Windows", "Windows")):
     # -Play replays the held-out (out-of-distribution) clips, -Play-Train training clips
     for suffix, cfg_suffix in (("", ""), ("-Play", "_PLAY"), ("-Play-Train", "_PLAY_TRAIN")):
         gym.register(

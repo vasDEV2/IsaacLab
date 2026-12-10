@@ -59,6 +59,10 @@ PLAY_TRAIN_FILES = [TRAIN_STAIR_FILES[0], TRAIN_WALK_FILES[0]]
 PLAY_TRAIN_WALK_FILES = [TRAIN_WALK_FILES[0]]
 """The training walking clip replayed in ``-Walk-Play-Train`` (``lafan_walk_00``)."""
 
+TEST_STAIR_FILES = [path for path in STAIR_MOTION_FILES if path in TEST_MOTION_FILES]
+PLAY_TRAIN_STAIR_FILES = [TRAIN_STAIR_FILES[0]]
+"""The training stair clip replayed in ``-Stairs-Play-Train`` (``motion_yaw_000``)."""
+
 MOTION_FILES = TRAIN_STAIR_FILES + TRAIN_WALK_FILES
 """Training clips: three pyramid stair clips (approached from three sides), then ten walking clips; terrain column
 ``i`` holds clip ``i``."""
@@ -347,6 +351,35 @@ class G1ContactTargetWalkEnvCfg_PLAY(G1ContactTargetWalkEnvCfg):
     def __post_init__(self):
         super().__post_init__()
         _configure_play(self, TEST_WALK_FILES)
+
+
+@configclass
+class G1ContactTargetStairsEnvCfg(G1ContactTargetEnvCfg):
+    """The same task on the pyramid stair clips only (:data:`TRAIN_STAIR_FILES`, drawn uniformly), each played whole
+    from its first frame."""
+
+    def __post_init__(self):
+        self.commands.motion.motion_files = TRAIN_STAIR_FILES
+        self.commands.motion.motion_weights = None
+        super().__post_init__()
+
+
+@configclass
+class G1ContactTargetStairsEnvCfg_PLAY(G1ContactTargetStairsEnvCfg):
+    """The held-out stair clip (:data:`TEST_STAIR_FILES`, ``motion_yaw_270``) from its first frame."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, TEST_STAIR_FILES)
+
+
+@configclass
+class G1ContactTargetStairsEnvCfg_PLAY_TRAIN(G1ContactTargetStairsEnvCfg):
+    """A training stair clip (:data:`PLAY_TRAIN_STAIR_FILES`), to compare with the held-out clip of ``-Stairs-Play``."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        _configure_play(self, PLAY_TRAIN_STAIR_FILES)
 
 
 @configclass
