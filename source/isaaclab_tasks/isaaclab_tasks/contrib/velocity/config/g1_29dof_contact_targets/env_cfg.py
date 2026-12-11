@@ -63,6 +63,12 @@ TEST_STAIR_FILES = [path for path in STAIR_MOTION_FILES if path in TEST_MOTION_F
 PLAY_TRAIN_STAIR_FILES = [TRAIN_STAIR_FILES[0]]
 """The training stair clip replayed in ``-Stairs-Play-Train`` (``motion_yaw_000``)."""
 
+STAIR_FIRST_FRAME_PROBABILITY = 0.3
+"""Chance that a ``-Stairs`` training episode starts from its clip's first frame; the rest start at a random frame."""
+
+STAIR_START_MARGIN_S = 2.0
+"""Clip time [s] left to play at the latest random start of a ``-Stairs`` training episode."""
+
 MOTION_FILES = TRAIN_STAIR_FILES + TRAIN_WALK_FILES
 """Training clips: three pyramid stair clips (approached from three sides), then ten walking clips; terrain column
 ``i`` holds clip ``i``."""
@@ -355,12 +361,20 @@ class G1ContactTargetWalkEnvCfg_PLAY(G1ContactTargetWalkEnvCfg):
 
 @configclass
 class G1ContactTargetStairsEnvCfg(G1ContactTargetEnvCfg):
-    """The same task on the pyramid stair clips only (:data:`TRAIN_STAIR_FILES`, drawn uniformly), each played whole
-    from its first frame."""
+    """The same task on the pyramid stair clips only (:data:`TRAIN_STAIR_FILES`, drawn uniformly), each played to
+    its end.
+
+    The clips start mid-step (one foot raised onto the first stair), so most episodes start at a random frame
+    instead, with at least :data:`STAIR_START_MARGIN_S` of the clip left; :data:`STAIR_FIRST_FRAME_PROBABILITY` of
+    them still start from the first frame.
+    """
 
     def __post_init__(self):
         self.commands.motion.motion_files = TRAIN_STAIR_FILES
         self.commands.motion.motion_weights = None
+        self.commands.motion.random_start = True
+        self.commands.motion.first_frame_probability = STAIR_FIRST_FRAME_PROBABILITY
+        self.commands.motion.start_margin_s = STAIR_START_MARGIN_S
         super().__post_init__()
 
 

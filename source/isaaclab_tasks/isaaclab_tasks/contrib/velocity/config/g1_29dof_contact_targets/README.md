@@ -104,7 +104,8 @@ uv run --with wandb isaaclab train --rl_library rsl_rl \
 
 Runs log to `g1_29dof_rigid_contact_targets_ppo`. In `-Play`, the viewer looks at env 0's clip terrain, and the
 **Live Plots** section of its sidebar plots env 0's weighted reward terms (and the episode reward) every step. For the walking-only task, pass
-`--task IsaacContrib-Velocity-G1-29dof-Rigid-ContactTargets-Walk`. For the stair clips only, each played whole from its first frame, pass
+`--task IsaacContrib-Velocity-G1-29dof-Rigid-ContactTargets-Walk`. For the stair clips only, played to their end from a random frame (30% of episodes from the first frame, at
+least 2 s of the clip left), pass
 `--task IsaacContrib-Velocity-G1-29dof-Rigid-ContactTargets-Stairs` (logs to `g1_29dof_rigid_contact_targets_stairs_ppo`).
 
 ### Windows of every skill
