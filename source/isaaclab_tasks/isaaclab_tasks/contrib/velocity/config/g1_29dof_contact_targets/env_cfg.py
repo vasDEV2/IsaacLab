@@ -366,7 +366,8 @@ class G1ContactTargetStairsEnvCfg(G1ContactTargetEnvCfg):
 
     The clips start mid-step (one foot raised onto the first stair), so most episodes start at a random frame
     instead, with at least :data:`STAIR_START_MARGIN_S` of the clip left; :data:`STAIR_FIRST_FRAME_PROBABILITY` of
-    them still start from the first frame.
+    them still start from the first frame. Without the base angular velocity penalty: the climb itself turns the
+    base (0.4 to 0.8 rad/s), and the squared penalty made following the clip cost more than it earned.
     """
 
     def __post_init__(self):
@@ -376,6 +377,7 @@ class G1ContactTargetStairsEnvCfg(G1ContactTargetEnvCfg):
         self.commands.motion.first_frame_probability = STAIR_FIRST_FRAME_PROBABILITY
         self.commands.motion.start_margin_s = STAIR_START_MARGIN_S
         super().__post_init__()
+        self.rewards.base_ang_vel = None
 
 
 @configclass
